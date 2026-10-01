@@ -1,0 +1,25 @@
+{
+  "name": "MoggingSimulator",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Modules": { "$path": "src/ReplicatedStorage/Modules" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "MoggingServer": { "$path": "src/ServerScriptService/MoggingServer" }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "MoggingUI": { "$path": "src/StarterGui/MoggingUI" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    }
+  }
+}

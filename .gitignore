@@ -1,0 +1,6 @@
+# Rojo / Studio build output
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+/build/
+.DS_Store
