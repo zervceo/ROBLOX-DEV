@@ -100,22 +100,20 @@ end
 -- Auto-Farm: capped offline earnings on join
 ---------------------------------------------------------------------------
 function MonetizationService.GrantOfflineEarnings(player, profile)
-	if not profile.OwnedPasses.AutoFarm then
-		return 0
-	end
 	if (profile.LastSaveTime or 0) <= 0 then
 		return 0
 	end
-	local elapsed = math.clamp(os.time() - profile.LastSaveTime, 0, Config.AUTOFARM_OFFLINE_CAP_SECONDS)
+	local elapsed = os.time() - profile.LastSaveTime
 	if elapsed < 60 then
 		return 0 -- ignore quick rejoins
 	end
-	local earned = math.floor(StatManager.GetIncomePerSecond(profile) * Config.AUTOFARM_OFFLINE_RATE * elapsed)
+	-- Auto-Farm pass and/or Offline Mogging perk; StatManager picks the better of the two.
+	local earned, counted = StatManager.GetOfflineEarnings(profile, elapsed)
 	if earned > 0 then
 		StatManager.AddClout(profile, earned)
 		profile.LifetimeClout = (profile.LifetimeClout or 0) + earned
-		notify(player, "purchase", ("Auto-Farm: you mogged %s Clout while touching grass (%dh %dm offline)."):format(
-			tostring(earned), elapsed // 3600, (elapsed % 3600) // 60))
+		notify(player, "purchase", ("Welcome back: you mogged %s Clout while touching grass (%dh %dm offline)."):format(
+			tostring(earned), counted // 3600, (counted % 3600) // 60))
 		-- VISUAL POLISH TODO: welcome-back summary panel with counting-up Clout animation.
 	end
 	return earned

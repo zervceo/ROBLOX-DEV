@@ -95,7 +95,7 @@ local function onStationTapped(player, statKey)
 	end
 	lastTap[player][statKey] = now
 
-	local reward = StatManager.GetStationReward(profile, statKey)
+	local reward = StatManager.GetStationReward(profile, statKey, os.time())
 	StatManager.AddClout(profile, reward)
 	profile.LifetimeClout = (profile.LifetimeClout or 0) + reward
 
