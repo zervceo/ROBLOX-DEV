@@ -27,6 +27,7 @@ local Signal = require(Modules.Signal)
 local Remotes = require(Modules.Remotes)
 
 local DataService = require(script.Parent.DataService)
+local PropBuilder = require(script.Parent.PropBuilder)
 
 local ShopService = {}
 ShopService.Purchased = Signal.new()
@@ -63,7 +64,7 @@ local function handle(kind, player, fn)
 	if ok then
 		notify(player, "purchase", message)
 		ShopService.Purchased:Fire(player, profile, kind, extra)
-		-- VISUAL POLISH TODO: per-shop purchase VFX/SFX (vending clunk, wardrobe sparkle, altar flare).
+		-- Client EffectsController plays purchase SFX + confetti from the Notify("purchase") event.
 		if kind ~= "Equip" then
 			task.spawn(DataService.Save, player, "shop-" .. kind)
 		end
@@ -128,38 +129,20 @@ end
 ---------------------------------------------------------------------------
 -- Physical kiosks (Workspace/Shops/<ShopKey>) — the client opens the panel
 -- on ProximityPrompt trigger; nothing is purchased by touching the kiosk.
--- VISUAL POLISH TODO: swap placeholder parts for assets/models/Shop_*.fbx
--- (Boost = vending machine, Cosmetic = wardrobe, Prestige = altar).
+-- Procedural kiosks come from PropBuilder; drop assets/models/Shop_*.fbx into
+-- Workspace/Shops with the same names to use the Blender meshes instead.
 ---------------------------------------------------------------------------
 
 local function createPlaceholderKiosk(folder, shopKey, def)
-	local part = Instance.new("Part")
-	part.Name = shopKey
-	part.Size = Vector3.new(4, 6, 2)
-	part.Anchored = true
-	part.Material = Enum.Material.SmoothPlastic
-	part.Color = Color3.fromRGB(120, 90, 200)
-	part.Position = def.PlaceholderPosition
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(160, 40)
-	bb.StudsOffset = Vector3.new(0, 4, 0)
-	bb.AlwaysOnTop = true
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Text = "🏪 " .. def.Label
-	label.Parent = bb
-	bb.Parent = part
-	part.Parent = folder
-	return part
+	local model = PropBuilder.BuildShop(shopKey, def.PlaceholderPosition)
+	PropBuilder.AddLabel(model, "🏪 " .. def.Label, Color3.fromRGB(255, 220, 120))
+	model.Parent = folder
+	return model
 end
 
 local function wireKiosk(kiosk, shopKey, def)
-	local promptParent = kiosk:IsA("BasePart") and kiosk or (kiosk.PrimaryPart or kiosk:FindFirstChildWhichIsA("BasePart", true))
+	local named = kiosk:GetAttribute("PromptPart")
+	local promptParent = kiosk:IsA("BasePart") and kiosk or ((named and kiosk:FindFirstChild(named)) or kiosk.PrimaryPart or kiosk:FindFirstChildWhichIsA("BasePart", true))
 	if not promptParent then
 		return
 	end

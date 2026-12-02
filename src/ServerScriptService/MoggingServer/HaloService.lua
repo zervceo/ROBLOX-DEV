@@ -53,8 +53,8 @@ function HaloService.CheckUnlock(player, profile)
 
 	Remotes.Get("HaloUnlocked"):FireClient(player)
 	notify(player, "success", "✨ HALO EFFECT UNLOCKED ✨ You are now certifiably Sigma. NPCs will react accordingly.")
-	-- VISUAL POLISH TODO: server-side unlock cinematic — screen flash for nearby players,
-	-- choir SFX, camera shake, global chat announcement.
+	-- Client: UIController shows the full-screen flash, EffectsController adds sound, camera shake,
+	-- screen pulse and floating text. VISUAL POLISH TODO (optional): global chat announcement.
 
 	HaloService.HaloUnlocked:Fire(player, profile)
 	DataService.Save(player, "halo-unlock")
@@ -88,7 +88,8 @@ function HaloService.TryPrestige(player, profile, force)
 	player:SetAttribute("Prestige", profile.Prestige)
 	AvatarVisuals.ApplyAll(player, profile) -- shrink back down, strip tiers, keep halo
 	notify(player, "success", message)
-	-- VISUAL POLISH TODO: rebirth VFX (dissolve + reform), prestige star badge UI, SFX.
+	-- Client EffectsController reacts to the Prestige attribute change (SFX, shake, pulse).
+	-- VISUAL POLISH TODO (optional): dissolve + reform character animation.
 
 	HaloService.Prestiged:Fire(player, profile)
 	DataService.Save(player, "prestige")

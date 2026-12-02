@@ -443,7 +443,7 @@ Config.Visuals = {
 		NPCReactionMinLevel = 60,
 	},
 	Halo = {
-		-- Default halo + gamepass-exclusive variants. VISUAL POLISH TODO: mesh halo, custom particles, SFX.
+		-- Default halo + gamepass-exclusive variants. VISUAL POLISH TODO (optional): mesh halo (assets/models/Halo_Ring.fbx).
 		Colors = {
 			Default = Color3.fromRGB(255, 230, 120),
 			-- Exclusive variants (HaloColors game pass). Key is persisted as profile.HaloColor.
@@ -458,6 +458,43 @@ Config.Visuals = {
 		LightBrightness = 2,
 		LightRange = 12,
 	},
+}
+
+---------------------------------------------------------------------------
+-- 6b. POLISH: sounds, lighting, milestones
+-- Sounds use Roblox's built-in rbxasset:// content so nothing needs uploading.
+-- Replace any entry with "rbxassetid://<id>" once custom SFX are uploaded;
+-- an empty string = silent.
+---------------------------------------------------------------------------
+Config.Sounds = {
+	Click = { Id = "rbxasset://sounds/button.wav", Volume = 0.4 },
+	Tap = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 0.5 },
+	LevelUp = { Id = "rbxasset://sounds/action_get_up.mp3", Volume = 0.6 },
+	Milestone = { Id = "rbxasset://sounds/victory.wav", Volume = 0.7 },
+	Purchase = { Id = "rbxasset://sounds/HalfStep.wav", Volume = 0.6 },
+	Error = { Id = "rbxasset://sounds/uuhhh.mp3", Volume = 0.5 },
+	Halo = { Id = "rbxasset://sounds/victory.wav", Volume = 1.0, PlaybackSpeed = 0.7 },
+	Prestige = { Id = "rbxasset://sounds/impact_water.mp3", Volume = 0.9, PlaybackSpeed = 0.6 },
+	Open = { Id = "rbxasset://sounds/swoosh.wav", Volume = 0.35 },
+	RankUp = { Id = "rbxasset://sounds/bass.wav", Volume = 0.6 },
+}
+
+-- Stat levels that trigger a bigger "milestone" celebration (fanfare, screen pulse, bigger burst).
+Config.MILESTONE_LEVELS = { 10, 25, 50, 75, 100 }
+
+-- Server-side Lighting preset applied by LightingSetup. Tweak freely.
+Config.Lighting = {
+	ClockTime = 17.5,              -- golden hour
+	Brightness = 2.2,
+	Ambient = Color3.fromRGB(70, 55, 95),
+	OutdoorAmbient = Color3.fromRGB(110, 90, 140),
+	ColorShiftTop = Color3.fromRGB(255, 200, 170),
+	ColorShiftBottom = Color3.fromRGB(120, 80, 160),
+	FogColor = Color3.fromRGB(200, 140, 200),
+	Atmosphere = { Density = 0.35, Offset = 0.2, Color = Color3.fromRGB(220, 170, 230), Decay = Color3.fromRGB(120, 60, 160), Glare = 0.4, Haze = 1.2 },
+	Bloom = { Intensity = 0.6, Size = 24, Threshold = 1.4 },
+	ColorCorrection = { Saturation = 0.15, Contrast = 0.08, TintColor = Color3.fromRGB(255, 245, 255) },
+	SunRays = { Intensity = 0.08, Spread = 0.6 },
 }
 
 ---------------------------------------------------------------------------

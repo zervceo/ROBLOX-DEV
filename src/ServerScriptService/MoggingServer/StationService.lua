@@ -24,6 +24,7 @@ local Signal = require(Modules.Signal)
 local Remotes = require(Modules.Remotes)
 
 local DataService = require(script.Parent.DataService)
+local PropBuilder = require(script.Parent.PropBuilder)
 
 local StationService = {}
 StationService.CloutEarned = Signal.new()
@@ -41,35 +42,13 @@ local function getStationsFolder()
 	return folder
 end
 
---- Build a plain placeholder station part.
---  VISUAL POLISH TODO: replace with real mirror / bookshelf / ring light / runway / podium models.
+--- Build a procedural station model (see PropBuilder) when none exists in Workspace.
 local function createPlaceholderStation(folder, statKey, def)
-	local part = Instance.new("Part")
-	part.Name = def.StationName
-	part.Size = Vector3.new(4, 4, 1)
-	part.Anchored = true
-	part.Material = Enum.Material.SmoothPlastic
-	part.Color = Color3.fromRGB(200, 200, 200)
-	part.Position = def.PlaceholderStationPosition or Vector3.new(0, 2, 0)
-
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "Label"
-	bb.Size = UDim2.fromOffset(160, 40)
-	bb.StudsOffset = Vector3.new(0, 3, 0)
-	bb.AlwaysOnTop = true
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Text = ("%s %s\n(%s)"):format(def.Emoji, def.StationLabel, def.DisplayName)
-	label.Parent = bb
-	bb.Parent = part
-
-	part.Parent = folder
-	return part
+	local model = PropBuilder.BuildStation(statKey, def.PlaceholderStationPosition or Vector3.new(0, 0, 0))
+	model.Name = def.StationName
+	PropBuilder.AddLabel(model, ("%s %s"):format(def.Emoji, def.StationLabel), Color3.fromRGB(255, 255, 255))
+	model.Parent = folder
+	return model
 end
 
 local function getPromptParent(station)
@@ -77,7 +56,8 @@ local function getPromptParent(station)
 		return station
 	end
 	if station:IsA("Model") then
-		return station.PrimaryPart or station:FindFirstChildWhichIsA("BasePart", true)
+		local named = station:GetAttribute("PromptPart")
+		return (named and station:FindFirstChild(named)) or station.PrimaryPart or station:FindFirstChildWhichIsA("BasePart", true)
 	end
 	return nil
 end
@@ -99,9 +79,10 @@ local function onStationTapped(player, statKey)
 	StatManager.AddClout(profile, reward)
 	profile.LifetimeClout = (profile.LifetimeClout or 0) + reward
 
+	-- Client EffectsController renders floating "+N" text, a burst at the station and SFX from this event.
 	Remotes.Get("StationFeedback"):FireClient(player, statKey, reward)
 	StationService.CloutEarned:Fire(player, statKey, reward)
-	-- VISUAL POLISH TODO: station-specific VFX (mirror flash, page flip, camera shutter), floating "+N Clout" text, SFX.
+	-- VISUAL POLISH TODO (optional): station-specific custom animations (mirror flash, page flip, camera shutter).
 end
 
 local function wireStation(station, statKey, def)
@@ -119,6 +100,7 @@ local function wireStation(station, statKey, def)
 		prompt.HoldDuration = Config.STATION_PROMPT_HOLD_DURATION
 		prompt.MaxActivationDistance = 10
 		prompt.RequiresLineOfSight = false
+		prompt.Style = Enum.ProximityPromptStyle.Default
 		prompt.Parent = promptParent
 	end
 	prompt.Triggered:Connect(function(player)

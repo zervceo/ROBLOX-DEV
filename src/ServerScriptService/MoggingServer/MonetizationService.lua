@@ -73,7 +73,7 @@ local function applyGamePass(player, profile, key)
 	if key == "VIP" then
 		player:SetAttribute("IsVIP", true)
 	end
-	-- VISUAL POLISH TODO: purchase confirmation pop (confetti, SFX) per pass.
+	-- Client EffectsController plays purchase SFX + a screen pulse on Notify("purchase").
 	notify(player, "purchase", ("Unlocked: %s"):format(Config.GamePasses[key].DisplayName))
 	MonetizationService.GamePassGranted:Fire(player, key, profile)
 	DataService.Save(player, "gamepass")
@@ -114,7 +114,7 @@ function MonetizationService.GrantOfflineEarnings(player, profile)
 		profile.LifetimeClout = (profile.LifetimeClout or 0) + earned
 		notify(player, "purchase", ("Welcome back: you mogged %s Clout while touching grass (%dh %dm offline)."):format(
 			tostring(earned), counted // 3600, (counted % 3600) // 60))
-		-- VISUAL POLISH TODO: welcome-back summary panel with counting-up Clout animation.
+		-- The HUD Clout counter animates the jump; VISUAL POLISH TODO (optional): dedicated welcome-back panel.
 	end
 	return earned
 end
@@ -217,7 +217,7 @@ function MonetizationService.ProcessReceipt(receiptInfo)
 	end
 
 	notify(player, "purchase", message)
-	-- VISUAL POLISH TODO: purchase confirmation VFX/SFX, animated Clout counter.
+	-- Client EffectsController plays purchase SFX + pulse; the HUD counter tweens the new Clout value.
 	MonetizationService.ProductGranted:Fire(player, product, profile)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end

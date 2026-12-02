@@ -122,7 +122,7 @@ function LeaderboardService.Refresh()
 	for _, player in ipairs(Players:GetPlayers()) do
 		remote:FireClient(player, buildPayloadFor(player))
 	end
-	-- VISUAL POLISH TODO: fire a "rank-up" celebration when a player's SelfRank improves (compare with previous).
+	-- The client EffectsController compares SelfRank between pushes and plays the rank-up celebration.
 	return true
 end
 

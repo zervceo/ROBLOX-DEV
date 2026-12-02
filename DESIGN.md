@@ -111,11 +111,33 @@ Import: Roblox Studio → Avatar/3D Importer → pick the `.fbx` → Scale Unit 
 Studs, Rig type = None → drop into `Workspace/Stations/<StationName>` or
 `Workspace/Shops/<ShopKey>`; the services attach ProximityPrompts automatically.
 
-## 8. Roadmap (not in this PR)
+## 8. Visual language (Phase 3 pass)
+
+"Brainrot luxury": deep purple/black glass panels with neon purple strokes, hot-pink and
+gold accents, chunky rounded buttons that punch on press, golden-hour lighting with a
+pink/purple atmosphere and bloom. Every stat has its own accent colour (`Theme.StatColors`)
+used by its tab, its level bar, its burst and its floating text, so players learn the
+colour → stat mapping without reading. Feedback ladder, cheapest to loudest:
+
+| Moment | Feedback |
+|---|---|
+| Station tap | tap sound, floating "+N 💸" at the station |
+| Level up | level sound, burst on character, floating "Lv.N", tab punch, toast |
+| Milestone (10/25/50/75/100) | fanfare, gold screen pulse, camera shake, big burst + flash, gold toast |
+| Purchase | purchase sound, purple pulse, toast |
+| Rank up | bass hit, cyan pulse, "📈 Rank #N" over the head |
+| Halo unlock | full-screen gold flash, elastic title, choir, long shake, three stacked floating words, beam halo |
+| Prestige | impact sound, pink pulse, shake, avatar resets with halo kept |
+
+Sounds use Roblox's built-in `rbxasset://sounds/*` so nothing needs uploading; swap IDs in
+`Config.Sounds`.
+
+## 9. Roadmap (not in this PR)
 
 1. **Quests / contracts**: "tap the mirror 50 times", "reach Drip 30" → Clout.
 2. **Emote wheel UI** consuming the `UnlockedEmotes` attribute.
 3. **Season Pass** with cosmetic-only tiers.
 4. **Session locking** for DataStores (ProfileService-style) before scaling servers.
 5. **Pet/companion track** as a sixth stat for players who've prestiged 5+.
-6. Replace placeholder particles/UI (every `VISUAL POLISH TODO` marker).
+6. Upload the Blender meshes and custom textures to replace primitives (the remaining
+   `VISUAL POLISH TODO (optional)` markers).

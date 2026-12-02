@@ -15,8 +15,13 @@ perks), Robux Shop (accelerators only). Plus a daily streak.
 **Models:** `blender/build_models.py` generates every station, kiosk, the Halo ring
 and a Clout coin as FBX/OBJ in `assets/models/` (previews in `assets/models/previews/`).
 
-All UI, particles and accessories are still placeholder-simple. Every spot the visual
-pass should touch is marked with `-- VISUAL POLISH TODO:` (`grep -rn "VISUAL POLISH TODO" src`).
+**Visual pass (Phase 3):** a shared `Theme` module drives a restyled, animated UI (glass
+panels, neon strokes, count-up counters, slide-in toasts, podium leaderboard); a client
+`EffectsController` adds sounds, floating "+N" text, level-up bursts, milestone fanfares,
+camera shake and the Halo cinematic; `PropBuilder` builds the stations and kiosks from Parts
+(mirroring the Blender meshes) and `LightingSetup` applies a golden-hour atmosphere with
+bloom. Nothing needs an asset upload. The remaining `VISUAL POLISH TODO (optional)` markers
+are the spots where uploaded meshes/textures would replace a primitive.
 
 ---
 
@@ -30,7 +35,10 @@ Paste into Studio in this order so every `require` resolves on first run.
 | 2 | `src/ReplicatedStorage/Modules/Signal.lua` | `ReplicatedStorage/Modules/Signal` | ModuleScript |
 | 3 | `src/ReplicatedStorage/Modules/Remotes.lua` | `ReplicatedStorage/Modules/Remotes` | ModuleScript |
 | 4 | `src/ReplicatedStorage/Modules/StatManager.lua` | `ReplicatedStorage/Modules/StatManager` | ModuleScript |
+| 4b | `src/ReplicatedStorage/Modules/Theme.lua` | `ReplicatedStorage/Modules/Theme` | ModuleScript |
 | 5 | `src/ServerScriptService/MoggingServer/DataService.lua` | `ServerScriptService/MoggingServer/DataService` | ModuleScript |
+| 5b | `src/ServerScriptService/MoggingServer/PropBuilder.lua` | `ServerScriptService/MoggingServer/PropBuilder` | ModuleScript |
+| 5c | `src/ServerScriptService/MoggingServer/LightingSetup.lua` | `ServerScriptService/MoggingServer/LightingSetup` | ModuleScript |
 | 6 | `src/ServerScriptService/MoggingServer/AvatarVisuals.lua` | `ServerScriptService/MoggingServer/AvatarVisuals` | ModuleScript |
 | 7 | `src/ServerScriptService/MoggingServer/HaloService.lua` | `ServerScriptService/MoggingServer/HaloService` | ModuleScript |
 | 8 | `src/ServerScriptService/MoggingServer/MonetizationService.lua` | `ServerScriptService/MoggingServer/MonetizationService` | ModuleScript |
@@ -42,6 +50,7 @@ Paste into Studio in this order so every `require` resolves on first run.
 | 14 | `src/ServerScriptService/MoggingServer/Main.server.lua` | `ServerScriptService/MoggingServer/Main` | **Script** |
 | 15 | `src/StarterGui/MoggingUI/UIController.client.lua` | `StarterGui/MoggingUI/UIController` | **LocalScript** (inside a ScreenGui) |
 | 16 | `src/StarterPlayer/StarterPlayerScripts/ChatTags.client.lua` | `StarterPlayer/StarterPlayerScripts/ChatTags` | **LocalScript** |
+| 17 | `src/StarterPlayer/StarterPlayerScripts/EffectsController.client.lua` | `StarterPlayer/StarterPlayerScripts/EffectsController` | **LocalScript** |
 
 `Main` is the only server `Script`; everything else is a `ModuleScript` so boot order is explicit.
 
@@ -55,14 +64,15 @@ Paste into Studio in this order so every `require` resolves on first run.
 ```
 ReplicatedStorage
 └─ Modules (Folder)
-   ├─ Config, Signal, Remotes, StatManager   (ModuleScripts)
+   ├─ Config, Signal, Remotes, StatManager, Theme   (ModuleScripts)
 └─ Remotes (Folder)        <- created automatically by Remotes.Init(); do not hand-make
 
 ServerScriptService
 └─ MoggingServer (Folder)
    ├─ Main (Script)
    └─ DataService, AvatarVisuals, HaloService, MonetizationService, StationService,
-      LeaderboardService, NPCReactionService, ShopService, PlayerService  (ModuleScripts)
+      LeaderboardService, NPCReactionService, ShopService, PlayerService,
+      PropBuilder, LightingSetup  (ModuleScripts)
 
 StarterGui
 └─ MoggingUI (ScreenGui)   ResetOnSpawn = false, ZIndexBehavior = Sibling
@@ -70,12 +80,13 @@ StarterGui
 
 StarterPlayer
 └─ StarterPlayerScripts
-   └─ ChatTags (LocalScript)
+   ├─ ChatTags (LocalScript)
+   └─ EffectsController (LocalScript)   <- sounds, floating text, bursts, shake, halo spin
 
 Workspace
-├─ Stations (Folder)       <- optional; auto-created with placeholder Parts if missing
+├─ Stations (Folder)       <- optional; auto-built from Parts by PropBuilder if missing
 │  ├─ PhysiqueStation, IQStation, AuraStation, DripStation, ConfidenceStation (Part or Model)
-├─ Shops (Folder)          <- optional; auto-created with placeholder Parts if missing
+├─ Shops (Folder)          <- optional; auto-built from Parts by PropBuilder if missing
 │  ├─ BoostShop, CosmeticShop, PrestigeShop (Part or Model with a ProximityPrompt)
 └─ NPCs (Folder)           <- drop R15 rigs here (Rig Builder → R15 Block Rig). Each needs Humanoid + HumanoidRootPart.
 ```
@@ -111,11 +122,11 @@ python3 blender/build_models.py --out assets/models
 
 ### 5. Quick smoke test (Play Solo)
 1. Output should print `[MoggingServer] all systems mogging ✅` and each `[Service] ready`.
-2. HUD shows Clout ticking up at `+1.0/s`. Five grey placeholder stations appear along X=-30..30; walk up and press E.
-3. Open **🛒 Stats** → Level Up Physique: avatar grows, toast fires, tab flashes.
+2. HUD shows Clout counting up at `+1/s passive`. Five built stations (mirror, bookshelf, ring light, clothing rack, podium) stand along X=-30..30; walk up and press E → floating "+N 💸" text and a tap sound.
+3. Open **🛒 Stats** (bottom dock) → Level Up Physique: avatar grows, particle burst, toast slides in, tab punches. Lv.10 triggers the milestone fanfare + screen pulse.
 4. Push a stat past Lv.10 → HUD "Diversification" count increments (x1.1 … x1.5).
-5. Set `Config.HALO_TOTAL_LEVEL_THRESHOLD = 5` temporarily → Halo appears above head, screen flash, **😇 Halo** button appears with Prestige + color picker. NPCs in `Workspace/NPCs` turn and cheer.
-6. Walk to a purple kiosk (X = -20 / 0 / 20, Z = 20) and press E → Boost / Wardrobe / Prestige panel opens. Buy Grind Juice; HUD shows the timer and x2 boost.
+5. Set `Config.HALO_TOTAL_LEVEL_THRESHOLD = 5` temporarily → gold flash, camera shake, choir sound, halo with light beam above the head, **😇 Halo** button appears with Prestige + colour picker. NPCs in `Workspace/NPCs` turn, sparkle and cheer with a pop-in speech bubble.
+6. Walk to a kiosk (vending machine / wardrobe / altar at X = -20 / 0 / 20, Z = 20) and press E → the panel pops open. Buy Grind Juice; HUD shows the timer and x2 boost.
 7. Press **🎁 Daily** in the HUD → streak reward.
 8. Stop → rejoin: Clout/levels persist (DataStores need API access ON, and a published place for real saves).
 
@@ -138,6 +149,10 @@ Remotes ┘               │               ├─ StationService               
   validation, prestige/title/score, and `BuildSnapshot()` which is exactly what the UI receives.
 - **ShopService** wires the Boost/Cosmetic/Prestige shops + daily streak remotes, rate-limits,
   saves after purchases and spawns the physical kiosks in `Workspace/Shops`.
+- **Theme** (shared) owns palette, fonts and the styling/animation helpers; **EffectsController**
+  (client) owns every sound and world effect; **PropBuilder** + **LightingSetup** (server) make the
+  map look finished with primitives only. Replace `Config.Sounds` entries and the optional markers
+  with uploaded assets when you have them.
 - **DataService** owns persistence: exponential-backoff retries, template reconciliation,
   `UpdateAsync` writes that refuse to clobber newer saves, pcall-wrapped autosave loop,
   `BindToClose` flush, and a hard rule to never save a profile that failed to load.

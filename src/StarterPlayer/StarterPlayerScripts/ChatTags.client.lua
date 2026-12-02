@@ -7,7 +7,7 @@
 	MonetizationService: "IsVIP" (boolean) and "Title" (string).
 
 	Requires TextChatService (default in new experiences). Legacy chat is not supported.
-	VISUAL POLISH TODO: rich-text colors per title tier, VIP gold, halo emoji for HasHalo.
+	Title tiers are colour-coded, VIP is gold, haloed players get the 😇 prefix.
 ]]
 
 local Players = game:GetService("Players")
@@ -29,7 +29,16 @@ TextChatService.OnIncomingMessage = function(message)
 	end
 	local title = sender:GetAttribute("Title")
 	if title and title ~= "" then
-		prefix ..= ("<font color='#B0C4FF'>[%s]</font> "):format(title)
+		-- Tier colour by title keyword (cheap, no lookup table needed on the client).
+		local color = "#B0C4FF"
+		if title:find("Final Boss") or title:find("Literally Him") then
+			color = "#FF4FA0"
+		elseif title:find("Gigachad") or title:find("Sigma") then
+			color = "#FFC83C"
+		elseif title:find("Rizzler") or title:find("Mogger") then
+			color = "#78DCFF"
+		end
+		prefix ..= ("<font color='%s'>[%s]</font> "):format(color, title)
 	end
 	if sender:GetAttribute("HasHalo") then
 		prefix ..= "😇 "

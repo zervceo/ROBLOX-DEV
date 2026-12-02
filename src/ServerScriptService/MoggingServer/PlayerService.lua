@@ -22,6 +22,7 @@ local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules.Config)
 local StatManager = require(Modules.StatManager)
 local Remotes = require(Modules.Remotes)
+local Theme = require(Modules.Theme)
 
 local DataService = require(script.Parent.DataService)
 local AvatarVisuals = require(script.Parent.AvatarVisuals)
@@ -125,9 +126,14 @@ local function onRequestLevelUp(player, statKey)
 	end
 
 	refreshPlayer(player, profile, statKey)
-	Remotes.Get("LevelUpFeedback"):FireClient(player, statKey, newLevel)
-	notify(player, "levelup", ("%s %s → Lv.%d: %s"):format(Config.Stats[statKey].Emoji, Config.Stats[statKey].DisplayName, newLevel, message))
-	-- VISUAL POLISH TODO: server-side level-up burst (particles on character), milestone fanfare at Lv.10/25/50/100.
+	local milestone = table.find(Config.MILESTONE_LEVELS, newLevel) ~= nil
+	AvatarVisuals.PlayLevelUpBurst(player, Theme.StatColors[statKey], milestone)
+	Remotes.Get("LevelUpFeedback"):FireClient(player, statKey, newLevel, milestone)
+	if milestone then
+		notify(player, "milestone", ("🏆 %s hit Lv.%d! %s"):format(Config.Stats[statKey].DisplayName, newLevel, message))
+	else
+		notify(player, "levelup", ("%s %s → Lv.%d: %s"):format(Config.Stats[statKey].Emoji, Config.Stats[statKey].DisplayName, newLevel, message))
+	end
 	return true, message
 end
 

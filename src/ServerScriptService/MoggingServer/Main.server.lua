@@ -22,10 +22,12 @@ local StationService = require(script.Parent.StationService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local NPCReactionService = require(script.Parent.NPCReactionService)
 local PlayerService = require(script.Parent.PlayerService)
+local LightingSetup = require(script.Parent.LightingSetup)
 
 print("[MoggingServer] booting…")
 
 Remotes.Init()
+LightingSetup.Apply()
 MonetizationService.Init()
 StationService.Init()
 LeaderboardService.Init()

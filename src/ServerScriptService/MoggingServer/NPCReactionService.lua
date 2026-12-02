@@ -17,6 +17,7 @@
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
@@ -76,7 +77,7 @@ local function getTrack(npc, humanoid)
 	return nil
 end
 
---- Placeholder speech bubble. VISUAL POLISH TODO: styled bubble, typewriter text, SFX.
+--- Speech bubble: rounded, stroked, pops in with a Back tween, fades out.
 local function showBubble(npc, head, text)
 	local existing = head:FindFirstChild("Mog_ReactionBubble")
 	if existing then
@@ -84,24 +85,44 @@ local function showBubble(npc, head, text)
 	end
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Mog_ReactionBubble"
-	bb.Size = UDim2.fromOffset(180, 40)
-	bb.StudsOffset = Vector3.new(0, 2.5, 0)
+	bb.Size = UDim2.fromOffset(200, 46)
+	bb.StudsOffset = Vector3.new(0, 2.8, 0)
 	bb.AlwaysOnTop = true
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	frame.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = frame
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(255, 70, 160)
+	stroke.Thickness = 2
+	stroke.Parent = frame
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundColor3 = Color3.new(1, 1, 1)
-	label.BackgroundTransparency = 0.1
-	label.TextColor3 = Color3.new(0, 0, 0)
+	label.Size = UDim2.new(1, -12, 1, -8)
+	label.Position = UDim2.fromOffset(6, 4)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.fromRGB(30, 10, 50)
 	label.TextScaled = true
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.GothamBlack
 	label.Text = text
-	label.Parent = bb
+	label.Parent = frame
+	frame.Parent = bb
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0.2
+	scale.Parent = frame
 	bb.Parent = head
+	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.delay(Config.NPC.ReactionBubbleDuration, function()
 		if bb.Parent then
+			local t = TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0 })
+			t:Play()
+			t.Completed:Wait()
 			bb:Destroy()
 		end
 	end)
+	-- VISUAL POLISH TODO (optional): bubble tail image, typewriter text.
 end
 
 local function reactNPC(npc, target, now)
@@ -129,7 +150,24 @@ local function reactNPC(npc, target, now)
 		if track then
 			track:Play()
 		end
-		-- VISUAL POLISH TODO: custom "impressed" animation, sparkle eyes, gasp SFX.
+		-- Sparkle eyes: short burst from the head so the reaction reads from a distance.
+		if head then
+			local sparkle = head:FindFirstChild("Mog_Sparkle")
+			if not sparkle then
+				sparkle = Instance.new("ParticleEmitter")
+				sparkle.Name = "Mog_Sparkle"
+				sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 240, 150))
+				sparkle.Lifetime = NumberRange.new(0.5, 0.9)
+				sparkle.Speed = NumberRange.new(2, 4)
+				sparkle.SpreadAngle = Vector2.new(60, 60)
+				sparkle.Size = NumberSequence.new(0.25, 0)
+				sparkle.LightEmission = 1
+				sparkle.Rate = 0
+				sparkle.Parent = head
+			end
+			sparkle:Emit(12)
+		end
+		-- VISUAL POLISH TODO (optional): custom "impressed" animation, gasp SFX.
 	end
 	if head then
 		local lines = Config.NPC.ReactionLines

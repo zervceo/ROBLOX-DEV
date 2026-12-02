@@ -18,11 +18,12 @@
 		AvatarVisuals.ApplyHaloVisual(player, enabled, colorKey)
 		AvatarVisuals.ApplyTitleBillboard(player, title)
 
-	VISUAL POLISH TODO (global): everything below uses default Parts,
-	ParticleEmitters, Trails, PointLights and BillboardGuis. Phase 2 should
-	replace the bodies of these functions (or the tier tables in Config)
-	without changing their signatures — PlayerService/HaloService only call
-	the functions above.
+	Visual pass status: all effects are built from Parts, ParticleEmitters,
+	Trails, PointLights and BillboardGuis tuned to look finished without any
+	asset uploads (aura glow + rotation, IQ sparks, gold chain, halo beam,
+	level-up bursts). Remaining "VISUAL POLISH TODO (optional)" markers are
+	the spots where uploaded meshes/textures would replace a primitive.
+	Signatures are stable — PlayerService/HaloService only call the API above.
 ]]
 
 local InsertService = game:GetService("InsertService")
@@ -147,7 +148,20 @@ function AvatarVisuals.ApplyPhysiqueVisual(player, level)
 	setScale("BodyDepthScale", depth)
 	setScale("HeadScale", 1 + (scale - 1) * 0.5)
 
-	-- VISUAL POLISH TODO: muscle texture / flex animation / "gains" SFX at tier thresholds.
+	-- Subtle "pump" glow on the torso that grows with level (reads as gains without custom textures).
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if torso then
+		clear(torso, PREFIX .. "Pump")
+		if level >= 10 then
+			local pump = Instance.new("PointLight")
+			pump.Name = PREFIX .. "Pump"
+			pump.Color = Color3.fromRGB(255, 120, 90)
+			pump.Brightness = math.min(1.5, level / 60)
+			pump.Range = 6 + level / 20
+			pump.Parent = torso
+		end
+	end
+	-- VISUAL POLISH TODO (optional): custom muscle textures / flex animation at tier thresholds.
 end
 
 ---------------------------------------------------------------------------
@@ -175,11 +189,29 @@ function AvatarVisuals.ApplyIQVisual(player, level)
 		label.TextScaled = true
 		label.Font = Enum.Font.GothamBold
 		label.TextColor3 = Color3.fromRGB(180, 220, 255)
-		label.TextStrokeTransparency = 0.4
+		label.TextStrokeTransparency = 0.2
+		label.TextStrokeColor3 = Color3.fromRGB(10, 20, 60)
 		label.Text = cfg.BillboardFormat:format(level)
 		label.Parent = bb
 		bb.Parent = head
-		-- VISUAL POLISH TODO: styled IQ badge, floating equations particle, "ding" SFX on tier change.
+		-- Floating "thought sparks" from the head once the brain gets wrinkly.
+		clear(head, PREFIX .. "IQSparks")
+		if level >= 20 then
+			local sparks = Instance.new("ParticleEmitter")
+			sparks.Name = PREFIX .. "IQSparks"
+			sparks.Color = ColorSequence.new(Color3.fromRGB(150, 210, 255), Color3.fromRGB(255, 255, 255))
+			sparks.Rate = math.min(12, level / 8)
+			sparks.Lifetime = NumberRange.new(1, 1.6)
+			sparks.Speed = NumberRange.new(1.5, 2.5)
+			sparks.SpreadAngle = Vector2.new(25, 25)
+			sparks.Size = NumberSequence.new(0.18, 0)
+			sparks.Transparency = NumberSequence.new(0.1, 1)
+			sparks.LightEmission = 1
+			sparks.Acceleration = Vector3.new(0, 2, 0)
+			sparks.EmissionDirection = Enum.NormalId.Top
+			sparks.Parent = head
+		end
+		-- VISUAL POLISH TODO (optional): custom equation/lightbulb particle textures.
 	end
 
 	-- Accessory tier
@@ -203,6 +235,7 @@ function AvatarVisuals.ApplyAuraVisual(player, level)
 	local tier = pickTier(cfg.ColorTiers, level)
 
 	clear(root, PREFIX .. "Aura")
+	clear(root, PREFIX .. "AuraGlow")
 	clear(root, PREFIX .. "AuraTrail")
 	clear(root, PREFIX .. "TrailA0")
 	clear(root, PREFIX .. "TrailA1")
@@ -224,8 +257,19 @@ function AvatarVisuals.ApplyAuraVisual(player, level)
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		emitter.LightEmission = 0.8
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-60, 60)
+		emitter.Acceleration = Vector3.new(0, 1.5, 0)
+		emitter.Drag = 1
 		emitter.Parent = root
-		-- VISUAL POLISH TODO: custom aura texture per tier, pulsing light, ambient hum SFX.
+		-- Pulsing aura light so the tier colour reads at night and in the atmosphere haze.
+		local glow = Instance.new("PointLight")
+		glow.Name = PREFIX .. "AuraGlow"
+		glow.Color = tier.Color
+		glow.Brightness = 0.4 + tier.Rate / 40
+		glow.Range = 8 + tier.Rate / 4
+		glow.Parent = emitter
+		-- VISUAL POLISH TODO (optional): custom aura particle texture per tier.
 	end
 
 	if level >= cfg.TrailMinLevel then
@@ -245,8 +289,9 @@ function AvatarVisuals.ApplyAuraVisual(player, level)
 		trail.Lifetime = 0.6
 		trail.Transparency = NumberSequence.new(0.3, 1)
 		trail.LightEmission = 0.5
+		trail.WidthScale = NumberSequence.new(1, 0.2)
 		trail.Parent = root
-		-- VISUAL POLISH TODO: custom trail texture.
+		-- VISUAL POLISH TODO (optional): custom trail texture.
 	end
 
 	character:SetAttribute("AuraTier", tier.Label)
@@ -301,7 +346,28 @@ function AvatarVisuals.ApplyDripVisual(player, level)
 			weld.Part1 = badge
 			weld.Parent = torso
 			badge.Parent = torso
-			-- VISUAL POLISH TODO: replace badge with real outfit sets; add sparkle on tier change.
+			-- Gold chain: neon links across the chest from the Streetwear tier up.
+			if level >= 25 then
+				for i = -2, 2 do
+					local link = Instance.new("Part")
+					link.Name = PREFIX .. "DripBadge"
+					link.Shape = Enum.PartType.Ball
+					link.Size = Vector3.new(0.22, 0.22, 0.22)
+					link.Material = Enum.Material.Neon
+					link.Color = tier.BadgeColor
+					link.CanCollide = false
+					link.CanQuery = false
+					link.Massless = true
+					link.CFrame = torso.CFrame * CFrame.new(i * 0.28, 0.75 - math.abs(i) * 0.12, -0.55)
+					local lw = Instance.new("WeldConstraint")
+					lw.Name = PREFIX .. "DripBadgeWeld"
+					lw.Part0 = torso
+					lw.Part1 = link
+					lw.Parent = torso
+					link.Parent = torso
+				end
+			end
+			-- VISUAL POLISH TODO (optional): real outfit/accessory sets per tier (Config.Visuals.Drip.OutfitTiers).
 		end
 	end
 
@@ -405,8 +471,22 @@ function AvatarVisuals.ApplyHaloVisual(player, enabled, colorKey)
 	ring.LightEmission = 1
 	ring.Parent = halo
 
+	halo:SetAttribute("Spin", true) -- EffectsController spins Spin-tagged parts on the client
+	-- Soft god-ray beam pointing up from the halo.
+	local beam = Instance.new("ParticleEmitter")
+	beam.Name = "Beam"
+	beam.Color = ColorSequence.new(color)
+	beam.Rate = 8
+	beam.Lifetime = NumberRange.new(1.2, 1.8)
+	beam.Speed = NumberRange.new(2, 3)
+	beam.SpreadAngle = Vector2.new(8, 8)
+	beam.EmissionDirection = Enum.NormalId.Right -- cylinder's axis
+	beam.Size = NumberSequence.new(0.8, 0)
+	beam.Transparency = NumberSequence.new(0.6, 1)
+	beam.LightEmission = 1
+	beam.Parent = halo
 	halo.Parent = character
-	-- VISUAL POLISH TODO: mesh halo, god-rays, angelic choir SFX on unlock, color-variant shaders.
+	-- VISUAL POLISH TODO (optional): swap the Part for assets/models/Halo_Ring.fbx once uploaded as a MeshPart.
 end
 
 ---------------------------------------------------------------------------
@@ -430,10 +510,43 @@ function AvatarVisuals.ApplyTitleBillboard(player, title, isVIP)
 	label.Font = Enum.Font.GothamBlack
 	label.TextColor3 = isVIP and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(255, 255, 255)
 	label.TextStrokeTransparency = 0.3
-	label.Text = (isVIP and "[VIP] " or "") .. title
+	label.TextStrokeColor3 = Color3.fromRGB(40, 0, 70)
+	label.Text = (isVIP and "👑 " or "") .. title
 	label.Parent = bb
 	bb.Parent = head
-	-- VISUAL POLISH TODO: title plate art per tier, rank-up flourish animation.
+	-- Rank-up flourish and tier colours are applied by the client EffectsController (Title attribute change).
+end
+
+---------------------------------------------------------------------------
+-- LEVEL-UP BURST: one-shot particle ring on the character (visible to everyone)
+---------------------------------------------------------------------------
+function AvatarVisuals.PlayLevelUpBurst(player, color, big)
+	local _, _, root = getCharacterParts(player)
+	if not root then
+		return
+	end
+	local burst = Instance.new("ParticleEmitter")
+	burst.Name = PREFIX .. "Burst"
+	burst.Color = ColorSequence.new(color or Color3.new(1, 1, 1), Color3.new(1, 1, 1))
+	burst.Lifetime = NumberRange.new(0.5, big and 1.2 or 0.8)
+	burst.Speed = NumberRange.new(big and 12 or 7, big and 18 or 10)
+	burst.SpreadAngle = Vector2.new(180, 180)
+	burst.Size = NumberSequence.new(big and 0.6 or 0.35, 0)
+	burst.Transparency = NumberSequence.new(0, 1)
+	burst.LightEmission = 1
+	burst.Drag = 4
+	burst.Rate = 0
+	burst.Parent = root
+	burst:Emit(big and 80 or 25)
+	if big then
+		local flash = Instance.new("PointLight")
+		flash.Color = color or Color3.new(1, 1, 1)
+		flash.Brightness = 6
+		flash.Range = 20
+		flash.Parent = root
+		task.delay(0.6, function() flash:Destroy() end)
+	end
+	task.delay(2, function() burst:Destroy() end)
 end
 
 ---------------------------------------------------------------------------
