@@ -20,11 +20,6 @@
 	  RequestPrestige()              -> ok:boolean, message:string
 	  RequestLeaderboard()           -> payload (same shape as LeaderboardUpdated)
 	  RequestSetHaloColor(colorKey)  -> ok:boolean, message:string
-	  RequestBuyBoost(boostKey)      -> ok, message        (Boost Shop)
-	  RequestBuyCosmetic(key)        -> ok, message        (Cosmetic Shop)
-	  RequestEquipCosmetic(slot,key) -> ok, message        (Cosmetic Shop)
-	  RequestBuyPerk(perkKey)        -> ok, message        (Prestige Shop)
-	  RequestClaimDaily()            -> ok, message        (Daily streak)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,11 +43,6 @@ Remotes.Functions = {
 	"RequestPrestige",
 	"RequestLeaderboard",
 	"RequestSetHaloColor",
-	"RequestBuyBoost",       -- (boostKey)        -> ok, message
-	"RequestBuyCosmetic",    -- (cosmeticKey)     -> ok, message
-	"RequestEquipCosmetic",  -- (slot, key|nil)   -> ok, message
-	"RequestBuyPerk",        -- (perkKey)         -> ok, message
-	"RequestClaimDaily",     -- ()                -> ok, message
 }
 
 local folder = nil

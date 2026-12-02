@@ -55,11 +55,6 @@ function DataService.GetTemplate()
 		Clout = Config.STARTING_CLOUT,
 		Stats = stats,
 		Prestige = 0,
-		PrestigePoints = 0,      -- Prestige Shop currency
-		Perks = {},              -- [perkKey] = rank
-		Boosts = {},             -- [boostKey] = expiresAt (os.time)
-		Cosmetics = { Owned = {}, Equipped = {} }, -- Owned[key]=true ; Equipped[slot]=key
-		Daily = { LastClaim = 0, Streak = 0 },
 		HaloUnlocked = false,
 		HaloColor = "Default",
 		OwnedPasses = {},        -- [passKey] = true ; refreshed from MarketplaceService on join

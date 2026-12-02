@@ -1,22 +1,12 @@
-# Mogging Simulator
+# Mogging Simulator — Functional Skeleton (Phase 1)
 
 A satirical Gen Z "self-improvement" idle/tycoon for Roblox. Grind Clout, level five
 exaggerated stat tracks (Physique, IQ, Aura/Rizz, Drip, Confidence), flex cosmetic
 unlocks, climb a global leaderboard, and hit the **Halo Effect** endgame prestige.
 
-**Long-term balance:** maxing all five tracks once takes **~21 h for a hyper-active
-tapper, ~35 h for an engaged player, ~62 h idle**, then the prestige loop begins.
-See `DESIGN.md` for the strategy and `tools/economy_sim.py` for the proof.
-
-**Five shops:** Stat Shop (Clout → levels), Boost Vending (Clout → timed multipliers),
-Wardrobe (Clout → cosmetics gated by level), Prestige Altar (Prestige Points → permanent
-perks), Robux Shop (accelerators only). Plus a daily streak.
-
-**Models:** `blender/build_models.py` generates every station, kiosk, the Halo ring
-and a Clout coin as FBX/OBJ in `assets/models/` (previews in `assets/models/previews/`).
-
-All UI, particles and accessories are still placeholder-simple. Every spot the visual
-pass should touch is marked with `-- VISUAL POLISH TODO:` (`grep -rn "VISUAL POLISH TODO" src`).
+This pass is **architecture + working systems**. All UI, particles and accessories are
+placeholder-simple. Every spot the Phase-2 visual pass should touch is marked with
+`-- VISUAL POLISH TODO:` in the source (`grep -rn "VISUAL POLISH TODO" src`).
 
 ---
 
@@ -37,11 +27,10 @@ Paste into Studio in this order so every `require` resolves on first run.
 | 9 | `src/ServerScriptService/MoggingServer/StationService.lua` | `ServerScriptService/MoggingServer/StationService` | ModuleScript |
 | 10 | `src/ServerScriptService/MoggingServer/LeaderboardService.lua` | `ServerScriptService/MoggingServer/LeaderboardService` | ModuleScript |
 | 11 | `src/ServerScriptService/MoggingServer/NPCReactionService.lua` | `ServerScriptService/MoggingServer/NPCReactionService` | ModuleScript |
-| 12 | `src/ServerScriptService/MoggingServer/ShopService.lua` | `ServerScriptService/MoggingServer/ShopService` | ModuleScript |
-| 13 | `src/ServerScriptService/MoggingServer/PlayerService.lua` | `ServerScriptService/MoggingServer/PlayerService` | ModuleScript |
-| 14 | `src/ServerScriptService/MoggingServer/Main.server.lua` | `ServerScriptService/MoggingServer/Main` | **Script** |
-| 15 | `src/StarterGui/MoggingUI/UIController.client.lua` | `StarterGui/MoggingUI/UIController` | **LocalScript** (inside a ScreenGui) |
-| 16 | `src/StarterPlayer/StarterPlayerScripts/ChatTags.client.lua` | `StarterPlayer/StarterPlayerScripts/ChatTags` | **LocalScript** |
+| 12 | `src/ServerScriptService/MoggingServer/PlayerService.lua` | `ServerScriptService/MoggingServer/PlayerService` | ModuleScript |
+| 13 | `src/ServerScriptService/MoggingServer/Main.server.lua` | `ServerScriptService/MoggingServer/Main` | **Script** |
+| 14 | `src/StarterGui/MoggingUI/UIController.client.lua` | `StarterGui/MoggingUI/UIController` | **LocalScript** (inside a ScreenGui) |
+| 15 | `src/StarterPlayer/StarterPlayerScripts/ChatTags.client.lua` | `StarterPlayer/StarterPlayerScripts/ChatTags` | **LocalScript** |
 
 `Main` is the only server `Script`; everything else is a `ModuleScript` so boot order is explicit.
 
@@ -61,8 +50,8 @@ ReplicatedStorage
 ServerScriptService
 └─ MoggingServer (Folder)
    ├─ Main (Script)
-   └─ DataService, AvatarVisuals, HaloService, MonetizationService, StationService,
-      LeaderboardService, NPCReactionService, ShopService, PlayerService  (ModuleScripts)
+   └─ DataService, AvatarVisuals, HaloService, MonetizationService,
+      StationService, LeaderboardService, NPCReactionService, PlayerService  (ModuleScripts)
 
 StarterGui
 └─ MoggingUI (ScreenGui)   ResetOnSpawn = false, ZIndexBehavior = Sibling
@@ -75,8 +64,6 @@ StarterPlayer
 Workspace
 ├─ Stations (Folder)       <- optional; auto-created with placeholder Parts if missing
 │  ├─ PhysiqueStation, IQStation, AuraStation, DripStation, ConfidenceStation (Part or Model)
-├─ Shops (Folder)          <- optional; auto-created with placeholder Parts if missing
-│  ├─ BoostShop, CosmeticShop, PrestigeShop (Part or Model with a ProximityPrompt)
 └─ NPCs (Folder)           <- drop R15 rigs here (Rig Builder → R15 Block Rig). Each needs Humanoid + HumanoidRootPart.
 ```
 Names must match exactly (`Config.Stats[*].StationName`, `Config.NPC.FolderName`).
@@ -93,31 +80,13 @@ Fill these in `Config.lua`. Anything left at `0` is disabled (never prompted, ne
 - `Config.DeveloperProducts[*].Id` — 4 Clout bundles, 5 per-stat "+10 levels" bundles, RebirthSkip
 - `Config.PRESTIGE_BADGE_ID` — badge awarded on each prestige
 
-### 4. Importing the Blender models
-1. Avatar tab → **3D Importer** → pick a file from `assets/models/*.fbx`.
-2. Scale Unit **Studs**, Rig Type **None**, keep materials. Insert.
-3. Rename and parent: `Station_Mirror` → `Workspace/Stations/PhysiqueStation`, `Station_Library` →
-   `IQStation`, `Station_RingLight` → `AuraStation`, `Station_FitCheck` → `DripStation`,
-   `Station_Podium` → `ConfidenceStation`; `Shop_BoostVending` → `Workspace/Shops/BoostShop`,
-   `Shop_Wardrobe` → `CosmeticShop`, `Shop_PrestigeAltar` → `PrestigeShop`.
-4. Set the model's PrimaryPart (any part); the services add the ProximityPrompt at runtime.
-5. `Halo_Ring.fbx` and `Pickup_CloutCoin.fbx` are for the visual pass (swap into `AvatarVisuals.ApplyHaloVisual`).
-
-Regenerate after editing `blender/build_models.py`:
-```
-pip install bpy            # Blender 4.x/5.x as a Python module (Python 3.11)
-python3 blender/build_models.py --out assets/models
-```
-
-### 5. Quick smoke test (Play Solo)
+### 4. Quick smoke test (Play Solo)
 1. Output should print `[MoggingServer] all systems mogging ✅` and each `[Service] ready`.
 2. HUD shows Clout ticking up at `+1.0/s`. Five grey placeholder stations appear along X=-30..30; walk up and press E.
 3. Open **🛒 Stats** → Level Up Physique: avatar grows, toast fires, tab flashes.
 4. Push a stat past Lv.10 → HUD "Diversification" count increments (x1.1 … x1.5).
 5. Set `Config.HALO_TOTAL_LEVEL_THRESHOLD = 5` temporarily → Halo appears above head, screen flash, **😇 Halo** button appears with Prestige + color picker. NPCs in `Workspace/NPCs` turn and cheer.
-6. Walk to a purple kiosk (X = -20 / 0 / 20, Z = 20) and press E → Boost / Wardrobe / Prestige panel opens. Buy Grind Juice; HUD shows the timer and x2 boost.
-7. Press **🎁 Daily** in the HUD → streak reward.
-8. Stop → rejoin: Clout/levels persist (DataStores need API access ON, and a published place for real saves).
+6. Stop → rejoin: Clout/levels persist (DataStores need API access ON, and a published place for real saves).
 
 ---
 
@@ -129,15 +98,11 @@ Config ─┬─ StatManager ─┐
 Signal ─┤               ├─ DataService ─┬─ AvatarVisuals ─ HaloService ─ MonetizationService ─┐
 Remotes ┘               │               ├─ StationService                                     ├─ PlayerService ─ Main
                         │               ├─ LeaderboardService                                 │
-                        │               ├─ ShopService                                        │
                         └───────────────┴─ NPCReactionService ────────────────────────────────┘
 ```
 - **StatManager** is pure logic (no Instances) shared by server and client: cost curve
-  `BaseCost * 1.112^level * (1 - discount)`, compounding income `1.01^totalLevel`, Diversification
-  `1 + 0.1 * (#stats with level > 10)` (caps x1.5), boosts/perks/cosmetics/daily pricing and
-  validation, prestige/title/score, and `BuildSnapshot()` which is exactly what the UI receives.
-- **ShopService** wires the Boost/Cosmetic/Prestige shops + daily streak remotes, rate-limits,
-  saves after purchases and spawns the physical kiosks in `Workspace/Shops`.
+  `BaseCost * 1.15^level`, Diversification `1 + 0.1 * (#stats with level > 10)` (caps x1.5),
+  prestige/title/score, and `BuildSnapshot()` which is exactly what the UI receives.
 - **DataService** owns persistence: exponential-backoff retries, template reconciliation,
   `UpdateAsync` writes that refuse to clobber newer saves, pcall-wrapped autosave loop,
   `BindToClose` flush, and a hard rule to never save a profile that failed to load.
@@ -153,11 +118,7 @@ Remotes ┘               │               ├─ StationService               
   purely cosmetic (titles, halo, NPC reactions) — nothing debuffs another player.
 
 ## Local verification
-```
-python3 tools/economy_sim.py                               # hours-to-max per player archetype
-pip install lupa && python3 tools/tests/run_lupa.py . tools/tests/statmanager_test.luau   # 86 logic assertions
-npx @johnnymorganz/stylua-bin --syntax Luau --check src    # parse every file
-```
-The test harness runs `Config` + `StatManager` under Lua 5.4+ with Roblox globals stubbed
-and a tiny Luau→Lua preprocessor (compound assignment). Runtime behaviour against live
-Roblox services still needs the Studio smoke test above.
+Every file compiles with `luau-compile`, lints clean under `luau-analyze --mode=nonstrict`
+(Roblox globals aside), and `StatManager` has a 42-assertion logic test (cost curve,
+diversification cap, multiplier stacking, halo/prestige/score, snapshot shape). Runtime
+behaviour against live Roblox services still needs the Studio smoke test above.

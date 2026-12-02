@@ -29,7 +29,6 @@ local HaloService = require(script.Parent.HaloService)
 local MonetizationService = require(script.Parent.MonetizationService)
 local StationService = require(script.Parent.StationService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
-local ShopService = require(script.Parent.ShopService)
 
 local PlayerService = {}
 
@@ -62,7 +61,7 @@ function PlayerService.PushSnapshot(player)
 	if not profile or player.Parent ~= Players then
 		return
 	end
-	Remotes.Get("DataUpdated"):FireClient(player, StatManager.BuildSnapshot(profile, os.time()))
+	Remotes.Get("DataUpdated"):FireClient(player, StatManager.BuildSnapshot(profile))
 	dirty[player] = nil
 end
 
@@ -119,7 +118,7 @@ local function onRequestLevelUp(player, statKey)
 		return false, "Data still loading."
 	end
 
-	local ok, message, newLevel = StatManager.ApplyLevelUp(profile, statKey, os.time())
+	local ok, message, newLevel = StatManager.ApplyLevelUp(profile, statKey)
 	if not ok then
 		return false, message
 	end
@@ -205,10 +204,9 @@ local function startLoops()
 		if incomeAcc >= Config.INCOME_TICK then
 			local ticks = math.floor(incomeAcc / Config.INCOME_TICK)
 			incomeAcc -= ticks * Config.INCOME_TICK
-			local now = os.time()
 			for player, profile in pairs(DataService.GetAllProfiles()) do
 				if player.Parent == Players then
-					local income = StatManager.GetIncomePerSecond(profile, now) * Config.INCOME_TICK * ticks
+					local income = StatManager.GetIncomePerSecond(profile) * Config.INCOME_TICK * ticks
 					StatManager.AddClout(profile, income)
 					profile.LifetimeClout = (profile.LifetimeClout or 0) + income
 				end
@@ -237,7 +235,6 @@ function PlayerService.Init()
 	Remotes.Get("RequestLevelUp").OnServerInvoke = onRequestLevelUp
 	Remotes.Get("RequestPrestige").OnServerInvoke = onRequestPrestige
 	Remotes.Get("RequestSetHaloColor").OnServerInvoke = onRequestSetHaloColor
-	ShopService.Init()
 
 	DataService.ProfileLoaded:Connect(onProfileLoaded)
 
@@ -253,13 +250,6 @@ function PlayerService.Init()
 	end)
 	HaloService.Prestiged:Connect(function(player, profile)
 		updateLeaderstats(player, profile)
-		dirty[player] = true
-	end)
-	ShopService.Purchased:Connect(function(player, profile, kind)
-		-- Cosmetics change the avatar; boosts/perks/daily only change numbers.
-		if kind == "Cosmetic" then
-			AvatarVisuals.ApplyCosmetics(player, profile)
-		end
 		dirty[player] = true
 	end)
 	HaloService.HaloUnlocked:Connect(function(player, profile)

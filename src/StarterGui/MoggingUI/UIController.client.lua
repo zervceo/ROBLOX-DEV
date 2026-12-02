@@ -11,10 +11,6 @@
 	  HUD        top bar: Clout, income/s, multipliers, title, halo status, menu buttons
 	  StatShop   tabbed by stat: level, next cost, Buy / Buy x10 / Robux +10
 	  RobuxShop  game passes + Clout bundles + Rebirth Skip
-	  BoostShop  Clout -> timed multipliers (opened from the vending kiosk or menu)
-	  CosmeticShop Clout -> permanent flex items (wardrobe kiosk)
-	  PrestigeShop Prestige Points -> permanent perks (altar kiosk)
-	  Daily      streak claim button in the HUD
 	  Leaderboard top 10 + own rank
 	  Toasts     bottom-right notification stack
 	  HaloFlash  full-screen placeholder for the Halo unlock moment
@@ -32,7 +28,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MarketplaceService = game:GetService("MarketplaceService")
 local TweenService = game:GetService("TweenService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Modules = ReplicatedStorage:WaitForChild("Modules")
 local Config = require(Modules.Config)
@@ -152,9 +147,7 @@ local multLabel = label(hud, "Multipliers", "", UDim2.new(0, 420, 0, 28), UDim2.
 local divLabel = label(hud, "Diversification", "", UDim2.new(0, 420, 0, 20), UDim2.new(0, 260, 0, 36), { TextSize = 13, TextColor3 = Color3.fromRGB(255, 220, 150) })
 local titleLabel = label(hud, "Title", "", UDim2.new(0, 260, 0, 28), UDim2.new(0, 690, 0, 4), { Font = Enum.Font.GothamBold, TextSize = 16 })
 local haloLabel = label(hud, "HaloStatus", "", UDim2.new(0, 260, 0, 20), UDim2.new(0, 690, 0, 36), { TextSize = 13 })
-local boostLabel = label(hud, "Boosts", "", UDim2.new(0, 420, 0, 18), UDim2.new(0, 260, 0, 48), { TextSize = 12, TextColor3 = Color3.fromRGB(255, 170, 120) })
-hud.Size = UDim2.new(1, 0, 0, 70)
--- VISUAL POLISH TODO: Clout counter tween, multiplier icons, animated halo status glow, boost timers as icons.
+-- VISUAL POLISH TODO: Clout counter tween, multiplier icons, animated halo status glow.
 
 -- Menu buttons (right side)
 local menuRow = make("Frame", {
@@ -257,7 +250,7 @@ local function refreshShop()
 		buy10Btn.Text = "Maxed"
 	else
 		cCost.Text = ("Next: %s Clout"):format(fmt(s.NextCost))
-		local total10, count10 = StatManager.GetCumulativeCost(selectedStat, s.Level, 10, snapshot.CostDiscount)
+		local total10, count10 = StatManager.GetCumulativeCost(selectedStat, s.Level, 10)
 		buyBtn.Text = ("Level Up (%s)"):format(fmt(s.NextCost))
 		buy10Btn.Text = ("Up x%d (%s)"):format(count10, fmt(total10))
 		buyBtn.BackgroundColor3 = snapshot.Clout >= s.NextCost and Color3.fromRGB(70, 160, 90) or Color3.fromRGB(90, 90, 90)
@@ -328,183 +321,6 @@ for _, product in ipairs(Config.DeveloperProducts) do
 	end
 end
 -- VISUAL POLISH TODO: product icons, "best value" ribbons, purchase success confetti.
-
----------------------------------------------------------------------------
--- Generic list panel (reused by Boost / Cosmetic / Prestige shops)
--- Rows are rebuilt from snapshot on every refresh; cheap at this scale.
----------------------------------------------------------------------------
-
-local function listPanel(name, headerText, size)
-	local p = panel(name, size or UDim2.new(0, 460, 0, 440), UDim2.new(0.5, -230, 0.5, -220))
-	label(p, "Header", headerText, UDim2.new(1, -50, 0, 30), UDim2.new(0, 12, 0, 6), { Font = Enum.Font.GothamBlack, TextSize = 16 })
-	local sub = label(p, "Sub", "", UDim2.new(1, -50, 0, 18), UDim2.new(0, 12, 0, 34), { TextSize = 12, TextColor3 = Color3.fromRGB(190, 190, 200) })
-	button(p, "Close", "✕", UDim2.new(0, 30, 0, 30), UDim2.new(1, -38, 0, 6), function()
-		p.Visible = false
-	end)
-	local list = make("ScrollingFrame", {
-		Name = "List", Size = UDim2.new(1, -24, 1, -64), Position = UDim2.new(0, 12, 0, 56),
-		BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	}, p)
-	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	return p, list, sub
-end
-
-local function clearList(list)
-	for _, c in ipairs(list:GetChildren()) do
-		if c:IsA("Frame") then
-			c:Destroy()
-		end
-	end
-end
-
---- One row: title, description, right-hand button. Returns the button.
-local function listRow(list, order, title, desc, btnText, btnColor, enabled, onClick)
-	local row = make("Frame", { Size = UDim2.new(1, -8, 0, 58), BackgroundColor3 = Color3.fromRGB(45, 45, 55), BorderSizePixel = 0, LayoutOrder = order }, list)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, row)
-	label(row, "Name", title, UDim2.new(1, -150, 0, 24), UDim2.new(0, 8, 0, 4), { Font = Enum.Font.GothamBold, TextSize = 14 })
-	label(row, "Desc", desc, UDim2.new(1, -150, 0, 30), UDim2.new(0, 8, 0, 26), { TextSize = 11, TextColor3 = Color3.fromRGB(180, 180, 190) })
-	return button(row, "Action", btnText, UDim2.new(0, 130, 0, 40), UDim2.new(1, -138, 0, 9), enabled and onClick or nil,
-		{ BackgroundColor3 = enabled and btnColor or Color3.fromRGB(80, 80, 80), TextSize = 12, Active = enabled })
-end
-
-local function invoke(remoteName, ...)
-	local args = table.pack(...)
-	task.spawn(function()
-		local ok, msg = Remotes.Get(remoteName):InvokeServer(table.unpack(args, 1, args.n))
-		if not ok and msg then
-			toast("error", msg, 2.5)
-		end
-	end)
-end
-
-local function fmtTime(sec)
-	sec = math.max(0, math.floor(sec))
-	if sec >= 3600 then
-		return ("%dh %dm"):format(sec // 3600, (sec % 3600) // 60)
-	end
-	return ("%dm %02ds"):format(sec // 60, sec % 60)
-end
-
----------------------------------------------------------------------------
--- BOOST SHOP
----------------------------------------------------------------------------
-local boostShop, boostList, boostSub = listPanel("BoostShop", "🧃 BOOST VENDING — Clout for temporary power")
-local function refreshBoostShop()
-	if not snapshot or not boostShop.Visible then
-		return
-	end
-	clearList(boostList)
-	boostSub.Text = ("Prices scale with your income. One boost per slot. Clout: %s"):format(fmt(snapshot.Clout))
-	for i, key in ipairs(Config.BOOST_ORDER) do
-		local def = Config.Boosts[key]
-		local price = snapshot.BoostPrices[key] or 0
-		local active = snapshot.Boosts[key]
-		local title = ("%s %s  [%s slot]"):format(def.Emoji, def.DisplayName, def.Slot)
-		local btnText = active and ("Extend (%s left)\n%s Clout"):format(fmtTime(active.Remaining), fmt(price)) or ("Buy %s Clout"):format(fmt(price))
-		listRow(boostList, i, title, def.Description, btnText, Color3.fromRGB(200, 90, 60), snapshot.Clout >= price, function()
-			invoke("RequestBuyBoost", key)
-		end)
-	end
-	-- VISUAL POLISH TODO: can-drop animation, boost icons, countdown rings.
-end
-
----------------------------------------------------------------------------
--- COSMETIC SHOP
----------------------------------------------------------------------------
-local cosmeticShop, cosmeticList, cosmeticSub = listPanel("CosmeticShop", "🧥 WARDROBE — permanent flex, gated by total level")
-local function refreshCosmeticShop()
-	if not snapshot or not cosmeticShop.Visible then
-		return
-	end
-	clearList(cosmeticList)
-	cosmeticSub.Text = ("Total Lv.%d · Clout: %s · one equipped per slot"):format(snapshot.TotalLevel, fmt(snapshot.Clout))
-	local order = 0
-	for _, slot in ipairs(Config.COSMETIC_SLOTS) do
-		for _, item in ipairs(Config.Cosmetics) do
-			if item.Slot == slot then
-				order += 1
-				local owned = snapshot.Cosmetics.Owned[item.Key]
-				local equipped = snapshot.Cosmetics.Equipped[slot] == item.Key
-				local price = snapshot.Cosmetics.Prices[item.Key] or 0
-				local locked = snapshot.TotalLevel < item.MinTotalLevel
-				local title = ("%s %s  [%s]"):format(item.Emoji, item.DisplayName, slot)
-				local desc = locked and ("Unlocks at total level %d"):format(item.MinTotalLevel) or ("Price: %s Clout"):format(fmt(price))
-				if equipped then
-					listRow(cosmeticList, order, title, "Equipped", "Unequip", Color3.fromRGB(90, 90, 120), true, function()
-						invoke("RequestEquipCosmetic", slot, nil)
-					end)
-				elseif owned then
-					listRow(cosmeticList, order, title, "Owned", "Equip", Color3.fromRGB(60, 140, 90), true, function()
-						invoke("RequestEquipCosmetic", slot, item.Key)
-					end)
-				else
-					listRow(cosmeticList, order, title, desc, locked and "Locked" or ("Buy %s"):format(fmt(price)), Color3.fromRGB(150, 90, 170),
-						(not locked) and snapshot.Clout >= price, function()
-						invoke("RequestBuyCosmetic", item.Key)
-					end)
-				end
-			end
-		end
-	end
-	-- VISUAL POLISH TODO: item previews (ViewportFrame), slot tabs, equip sparkle.
-end
-
----------------------------------------------------------------------------
--- PRESTIGE SHOP
----------------------------------------------------------------------------
-local prestigeShop, prestigeList, prestigeSub = listPanel("PrestigeShop", "⭐ PRESTIGE ALTAR — spend Prestige Points on permanent perks")
-local function refreshPrestigeShop()
-	if not snapshot or not prestigeShop.Visible then
-		return
-	end
-	clearList(prestigeList)
-	prestigeSub.Text = ("Prestige Points: %d  (earn %d per prestige, +1 every %d)"):format(snapshot.PrestigePoints, Config.PRESTIGE_POINTS_PER_PRESTIGE, Config.PRESTIGE_BONUS_POINT_EVERY)
-	for i, key in ipairs(Config.PERK_ORDER) do
-		local def = Config.Perks[key]
-		local info = snapshot.Perks[key]
-		local title = ("%s %s  (rank %d/%d)"):format(def.Emoji, def.DisplayName, info.Rank, def.MaxRank)
-		local btnText = info.NextCost and ("Rank up: %d PP"):format(info.NextCost) or "MAXED"
-		listRow(prestigeList, i, title, def.Description, btnText, Color3.fromRGB(200, 160, 40),
-			info.NextCost ~= nil and snapshot.PrestigePoints >= info.NextCost, function()
-			invoke("RequestBuyPerk", key)
-		end)
-	end
-	-- VISUAL POLISH TODO: altar glow on purchase, rank pips, perk icons.
-end
-
----------------------------------------------------------------------------
--- DAILY STREAK (HUD button)
----------------------------------------------------------------------------
-local dailyBtn
-local function refreshDaily()
-	if not snapshot or not dailyBtn then
-		return
-	end
-	local d = snapshot.Daily
-	if d.CanClaim then
-		dailyBtn.Text = ("🎁 Day %d: +%s"):format(d.Streak, fmt(d.Amount))
-		dailyBtn.BackgroundColor3 = Color3.fromRGB(60, 170, 90)
-	else
-		dailyBtn.Text = ("🎁 %s"):format(fmtTime(d.SecondsUntilNext))
-		dailyBtn.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
-	end
-end
-
----------------------------------------------------------------------------
--- Kiosk prompts (Workspace/Shops) open the matching panel client-side.
----------------------------------------------------------------------------
-local panelsByName = { BoostShop = boostShop, CosmeticShop = cosmeticShop, PrestigeShop = prestigeShop }
-ProximityPromptService.PromptTriggered:Connect(function(prompt, who)
-	if who ~= player then
-		return
-	end
-	local panelName = prompt:GetAttribute("ShopPanel")
-	local target = panelName and panelsByName[panelName]
-	if target then
-		target.Visible = true
-		if panelName == "BoostShop" then refreshBoostShop() elseif panelName == "CosmeticShop" then refreshCosmeticShop() else refreshPrestigeShop() end
-	end
-end)
 
 ---------------------------------------------------------------------------
 -- LEADERBOARD
@@ -584,12 +400,6 @@ button(menuRow, "ShopBtn", "🛒 Stats", UDim2.new(0, 90, 1, 0), nil, function()
 button(menuRow, "RobuxBtn", "💎 Robux", UDim2.new(0, 90, 1, 0), nil, function() toggle(robuxShop) end)
 button(menuRow, "LBBtn", "🏆 Board", UDim2.new(0, 90, 1, 0), nil, function() toggle(lb) end)
 local haloBtn = button(menuRow, "HaloBtn", "😇 Halo", UDim2.new(0, 90, 1, 0), nil, function() toggle(haloPanel) end, { Visible = false, BackgroundColor3 = Color3.fromRGB(200, 170, 60) })
-menuRow.Size = UDim2.new(0, 720, 0, 36)
-menuRow.Position = UDim2.new(1, -732, 0, 14)
-button(menuRow, "BoostBtn", "🧃 Boosts", UDim2.new(0, 90, 1, 0), nil, function() toggle(boostShop); refreshBoostShop() end)
-button(menuRow, "CosmeticBtn", "🧥 Drip", UDim2.new(0, 90, 1, 0), nil, function() toggle(cosmeticShop); refreshCosmeticShop() end)
-button(menuRow, "PerkBtn", "⭐ Perks", UDim2.new(0, 90, 1, 0), nil, function() toggle(prestigeShop); refreshPrestigeShop() end)
-dailyBtn = button(menuRow, "DailyBtn", "🎁 Daily", UDim2.new(0, 120, 1, 0), nil, function() invoke("RequestClaimDaily") end)
 
 ---------------------------------------------------------------------------
 -- Toasts
@@ -652,10 +462,10 @@ local function refreshHUD()
 	cloutLabel.Text = ("💸 Clout: %s"):format(fmt(snapshot.Clout))
 	incomeLabel.Text = ("+%.1f/s"):format(snapshot.IncomePerSecond)
 	local m = snapshot.Multipliers
-	multLabel.Text = ("Total %s  ·  Div %s · Prestige %s · Pass %s · Perks %s · Boost %s"):format(
-		fmtMult(snapshot.TotalMultiplier), fmtMult(m.Diversification), fmtMult(m.Prestige), fmtMult(m.GamePass), fmtMult(m.Perks), fmtMult(m.Boost))
+	multLabel.Text = ("Total %s  ·  Diversify %s · Prestige %s · Pass %s"):format(
+		fmtMult(snapshot.TotalMultiplier), fmtMult(m.Diversification), fmtMult(m.Prestige), fmtMult(m.GamePass))
 	divLabel.Text = ("Diversification: %d/5 stats above Lv.%d (cap x1.5)"):format(snapshot.DiversifiedStats, Config.DIVERSIFICATION_LEVEL_THRESHOLD)
-	titleLabel.Text = ("%s  ·  Lv.%d  ·  Score %s  ·  %d PP"):format(snapshot.Title, snapshot.TotalLevel, fmt(snapshot.MogScore), snapshot.PrestigePoints)
+	titleLabel.Text = ("%s  ·  Total Lv.%d  ·  Score %s"):format(snapshot.Title, snapshot.TotalLevel, fmt(snapshot.MogScore))
 	if snapshot.HaloUnlocked then
 		haloLabel.Text = ("😇 Halo: ACTIVE (%s)"):format(snapshot.HaloColor)
 		haloLabel.TextColor3 = Color3.fromRGB(255, 230, 120)
@@ -663,12 +473,6 @@ local function refreshHUD()
 		haloLabel.Text = ("Halo: %d / %d total levels"):format(snapshot.TotalLevel, snapshot.HaloThreshold)
 		haloLabel.TextColor3 = Color3.fromRGB(180, 180, 190)
 	end
-	local parts = {}
-	for key, b in pairs(snapshot.Boosts) do
-		table.insert(parts, ("%s %s %s"):format(Config.Boosts[key].Emoji, Config.Boosts[key].DisplayName, fmtTime(b.Remaining)))
-	end
-	table.sort(parts)
-	boostLabel.Text = #parts > 0 and ("Boosts: " .. table.concat(parts, "  ·  ")) or ("Boosts: none  ·  Tap pays %s  ·  Discount %d%%"):format(fmt(snapshot.TapReward), math.floor(snapshot.CostDiscount * 100 + 0.5))
 	haloBtn.Visible = snapshot.HaloUnlocked
 	prestigeBtn.Visible = snapshot.CanPrestige
 	haloInfo.Text = snapshot.CanPrestige
@@ -691,10 +495,6 @@ Remotes.Get("DataUpdated").OnClientEvent:Connect(function(data)
 	snapshot = data
 	refreshHUD()
 	refreshShop()
-	refreshBoostShop()
-	refreshCosmeticShop()
-	refreshPrestigeShop()
-	refreshDaily()
 end)
 
 Remotes.Get("LeaderboardUpdated").OnClientEvent:Connect(function(payload)

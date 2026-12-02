@@ -437,81 +437,6 @@ function AvatarVisuals.ApplyTitleBillboard(player, title, isVIP)
 end
 
 ---------------------------------------------------------------------------
--- COSMETICS (Cosmetic Shop purchases): trail recolour, name colour, aura shape, emotes
----------------------------------------------------------------------------
-function AvatarVisuals.ApplyCosmetics(player, profile)
-	local character, _, root, head = getCharacterParts(player)
-	if not character then
-		return
-	end
-
-	-- Trail: recolour the aura trail, or create one if the player hasn't reached the trail level yet.
-	local trailDef = StatManager.GetEquippedCosmetic(profile, "Trail")
-	local trail = root:FindFirstChild(PREFIX .. "AuraTrail")
-	if trailDef then
-		if not trail then
-			local a0 = root:FindFirstChild(PREFIX .. "TrailA0") or Instance.new("Attachment")
-			a0.Name = PREFIX .. "TrailA0"
-			a0.Position = Vector3.new(-1, 0, 0)
-			a0.Parent = root
-			local a1 = root:FindFirstChild(PREFIX .. "TrailA1") or Instance.new("Attachment")
-			a1.Name = PREFIX .. "TrailA1"
-			a1.Position = Vector3.new(1, 0, 0)
-			a1.Parent = root
-			trail = Instance.new("Trail")
-			trail.Name = PREFIX .. "AuraTrail"
-			trail.Attachment0 = a0
-			trail.Attachment1 = a1
-			trail.Lifetime = 0.6
-			trail.Transparency = NumberSequence.new(0.3, 1)
-			trail.LightEmission = 0.5
-			trail.Parent = root
-		end
-		local keypoints = {}
-		local colors = trailDef.Data.Colors
-		for i, c in ipairs(colors) do
-			table.insert(keypoints, ColorSequenceKeypoint.new((i - 1) / math.max(1, #colors - 1), c))
-		end
-		if #keypoints == 1 then
-			table.insert(keypoints, ColorSequenceKeypoint.new(1, colors[1]))
-		end
-		trail.Color = ColorSequence.new(keypoints)
-		-- VISUAL POLISH TODO: custom trail textures per cosmetic.
-	end
-
-	-- Name colour on the title billboard.
-	local nameDef = StatManager.GetEquippedCosmetic(profile, "NameColor")
-	local bb = head:FindFirstChild(PREFIX .. "TitleBillboard")
-	local label = bb and bb:FindFirstChildOfClass("TextLabel")
-	if label and nameDef then
-		label.TextColor3 = nameDef.Data.Color
-	end
-
-	-- Aura shape: scale/recolour the aura emitter. VISUAL POLISH TODO: texture swap (Data.TextureId).
-	local auraDef = StatManager.GetEquippedCosmetic(profile, "AuraShape")
-	local emitter = root:FindFirstChild(PREFIX .. "Aura")
-	if emitter and auraDef then
-		emitter.Color = ColorSequence.new(auraDef.Data.Color)
-		emitter.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.3 * auraDef.Data.SizeScale),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		if auraDef.Data.TextureId and auraDef.Data.TextureId ~= 0 then
-			emitter.Texture = "rbxassetid://" .. auraDef.Data.TextureId
-		end
-	end
-
-	-- Emotes: append purchased emote to the UnlockedEmotes attribute (future emote wheel).
-	local emoteDef = StatManager.GetEquippedCosmetic(profile, "Emote")
-	if emoteDef then
-		local current = player:GetAttribute("UnlockedEmotes") or ""
-		if not string.find(current, emoteDef.Data.Emote, 1, true) then
-			player:SetAttribute("UnlockedEmotes", current == "" and emoteDef.Data.Emote or (current .. "," .. emoteDef.Data.Emote))
-		end
-	end
-end
-
----------------------------------------------------------------------------
 -- Apply everything from a profile (call on respawn + after any level change)
 ---------------------------------------------------------------------------
 function AvatarVisuals.ApplyAll(player, profile)
@@ -525,7 +450,6 @@ function AvatarVisuals.ApplyAll(player, profile)
 	AvatarVisuals.ApplyConfidenceVisual(player, StatManager.GetLevel(profile, "Confidence"))
 	AvatarVisuals.ApplyHaloVisual(player, profile.HaloUnlocked == true, profile.HaloColor)
 	AvatarVisuals.ApplyTitleBillboard(player, StatManager.GetTitle(profile), profile.OwnedPasses and profile.OwnedPasses.VIP)
-	AvatarVisuals.ApplyCosmetics(player, profile)
 end
 
 --- Apply only the visual for one stat (cheaper on a single level-up).
@@ -535,7 +459,6 @@ function AvatarVisuals.ApplyStat(player, profile, statKey)
 	if fn then
 		fn(player, level)
 	end
-	AvatarVisuals.ApplyCosmetics(player, profile) -- re-apply overrides the stat visual may have rebuilt
 end
 
 return AvatarVisuals
